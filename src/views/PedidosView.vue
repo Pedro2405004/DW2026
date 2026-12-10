@@ -39,6 +39,7 @@
           <strong>R$ {{ money(order.total) }}</strong>
           <div class="d-flex gap-2 mt-2">
             <button
+              v-if="auth.user && auth.user.role === 'ADMIN'"
               class="btn btn-outline-primary btn-sm"
               type="button"
               :disabled="updatingId === order.id || order.status === 'Entregue'"
@@ -80,6 +81,7 @@
 import AlertComponent from "@/components/AlertComponent.vue";
 import LoadingComponent from "@/components/LoadingComponent.vue";
 import { api } from "@/services/api";
+import { auth } from "@/services/auth";
 
 const ORDER_STATUSES = ["Recebido", "Em separação", "Enviado", "Entregue"];
 
@@ -89,6 +91,7 @@ export default {
   data() {
     return {
       orders: [],
+      auth,
       loading: false,
       updatingId: null,
       deletingId: null,

@@ -12,7 +12,7 @@
 
     <form class="checkout-form" novalidate @submit.prevent="submitOrder">
       <h2>Finalize seu pedido</h2>
-      <p>Preencha os dados obrigatórios para registrar sua compra.</p>
+      <p>Confira seus dados e a quantidade antes de confirmar.</p>
       <AlertComponent
         :show="!!alert.message"
         :type="alert.type"
@@ -20,30 +20,21 @@
         @close="alert.message = ''"
       />
       <div class="mb-3">
-        <label for="customer-name" class="form-label">
-          Nome completo <span class="required">*</span>
-        </label>
+        <label for="customer-name" class="form-label">Nome da conta</label>
         <input
           id="customer-name"
-          v-model.trim="customerName"
+          :value="auth.user.name"
           class="form-control"
-          placeholder="Digite seu nome"
-          autocomplete="name"
-          required
+          readonly
         />
       </div>
       <div class="mb-3">
-        <label for="customer-email" class="form-label">
-          E-mail <span class="required">*</span>
-        </label>
+        <label for="customer-email" class="form-label">E-mail da conta</label>
         <input
           id="customer-email"
-          v-model.trim="email"
-          type="email"
+          :value="auth.user.email"
           class="form-control"
-          placeholder="voce@email.com"
-          autocomplete="email"
-          required
+          readonly
         />
       </div>
       <div class="mb-3">
@@ -101,6 +92,7 @@
 <script>
 import AlertComponent from "./AlertComponent.vue";
 import { api } from "@/services/api";
+import { auth } from "@/services/auth";
 
 export default {
   name: "PedidoComponent",
@@ -109,8 +101,7 @@ export default {
   emits: ["created"],
   data() {
     return {
-      customerName: "",
-      email: "",
+      auth,
       quantity: 1,
       notes: "",
       loading: false,
@@ -124,19 +115,10 @@ export default {
       });
     },
     async submitOrder() {
-      if (!this.customerName || !this.email || !this.quantity) {
+      if (!this.quantity) {
         this.alert = {
           type: "warning",
-          message:
-            "Preencha todos os campos obrigatórios: nome, e-mail e quantidade.",
-        };
-        return;
-      }
-
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email)) {
-        this.alert = {
-          type: "warning",
-          message: "Informe um endereço de e-mail válido.",
+          message: "Informe a quantidade desejada.",
         };
         return;
       }
@@ -156,24 +138,17 @@ export default {
       this.loading = true;
       try {
         await api.post("/orders", {
-          customerName: this.customerName,
-          email: this.email,
           productId: this.product.id,
-          productName: this.product.name,
-          productImage: this.product.image,
-          unitPrice: Number(this.product.price),
           quantity: Number(this.quantity),
-          total: Number(this.product.price) * Number(this.quantity),
           notes: this.notes,
-          status: "Recebido",
-          createdAt: new Date().toISOString(),
         });
         this.$emit("created");
       } catch (error) {
         this.alert = {
           type: "error",
           message:
-            "Não foi possível registrar o pedido. Verifique se a API está disponível e tente novamente.",
+            error.message ||
+            "Não foi possível registrar o pedido. Tente novamente.",
         };
       } finally {
         this.loading = false;

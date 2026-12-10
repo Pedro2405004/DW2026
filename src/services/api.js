@@ -1,22 +1,37 @@
+import { auth } from "@/services/auth";
+
 const API_URL = (
-  process.env.VUE_APP_API_URL || "http://localhost:3000"
+  process.env.VUE_APP_API_URL || "http://localhost:3001/api"
 ).replace(/\/$/, "");
 
 async function request(path, options = {}) {
+  const headers = {
+    "Content-Type": "application/json",
+    ...(options.headers || {}),
+  };
+  if (auth.token) headers.Authorization = `Bearer ${auth.token}`;
+
   const response = await fetch(`${API_URL}${path}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {}),
-    },
     ...options,
+    headers,
   });
 
+  if (response.status === 204) return null;
+  let payload;
+  try {
+    payload = await response.json();
+  } catch (error) {
+    throw new Error("A API retornou uma resposta inválida.");
+  }
   if (!response.ok) {
-    throw new Error(`Erro na comunicação com a API (${response.status}).`);
+    if (response.status === 401 && auth.token) auth.clear();
+    throw new Error(
+      payload?.error?.message ||
+        `Erro na comunicação com a API (${response.status}).`
+    );
   }
 
-  if (response.status === 204) return null;
-  return response.json();
+  return payload;
 }
 
 export const api = {
